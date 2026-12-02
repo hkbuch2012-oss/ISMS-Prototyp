@@ -1,0 +1,15 @@
+# Laufzeitdaten: Datenbank und Schlüssel gehören nie ins Repository
+daten/*
+!daten/LIESMICH.txt
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Exporte und Sonstiges
+*.xlsx
+*.pdf
+*.zip
+.DS_Store
+Thumbs.db

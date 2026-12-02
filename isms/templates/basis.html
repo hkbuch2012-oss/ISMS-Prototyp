@@ -1,0 +1,27 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titel %}ISMS-Prototyp{% endblock %} · ISMS-Prototyp GS++</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='stil.css') }}">
+</head>
+<body>
+<header class="kopf">
+  <a class="marke" href="{{ url_for('isms.start') }}">ISMS-Prototyp Grundschutz++</a>
+  <nav>
+    <a href="{{ url_for('isms.start') }}">Informationsverbünde</a>
+    <a href="{{ url_for('isms.katalog') }}">Katalog</a>
+  </nav>
+  <span class="benutzer" title="Wird im Änderungsprotokoll vermerkt">Angemeldet als {{ benutzer }}</span>
+</header>
+<main>
+  {% with meldungen = get_flashed_messages(with_categories=true) %}
+    {% for art, text in meldungen %}<div class="meldung {{ art }}">{{ text }}</div>{% endfor %}
+  {% endwith %}
+  {% block inhalt %}{% endblock %}
+</main>
+<footer>ISMS-Prototyp {{ version }} · © 2026 Heiko B. · Lern- und Erprobungsversion, nicht für den Echtbetrieb freigegeben · Katalog: BSI Stand-der-Technik-Bibliothek (CC BY-SA 4.0)</footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_wert() }}">{% endmacro %}
+
+{% macro status(s) -%}
+<span class="etikett s-{{ s|slug }}">{{ s }}</span>
+{%- endmacro %}
+
+{% macro modal(m) -%}
+{% if m %}<span class="etikett m-{{ m }}">{{ m }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro tabs(v, aktiv) %}
+<p class="gedimmt klein" style="margin:0"><a href="{{ url_for('isms.start') }}">Informationsverbünde</a> ›</p>
+<h1>{{ v.name }}</h1>
+<p class="unterzeile">{{ v.institution or '' }}{% if v.institution %} · {% endif %}Sicherheitsniveau <b>{{ v.sicherheitsniveau }}</b></p>
+<div class="tabs">
+  {% for ziel, name in [('verbund','Übersicht'),('assets','1 Assets'),('paket','2 Anforderungspaket'),('parameter','3 Parameter'),('massnahmen','4 Maßnahmen'),('export','5 Berichte und Export'),('protokollseite','Protokoll')] %}
+  <a href="{{ url_for('isms.' ~ ziel, vid=v.id) }}" class="{{ 'aktiv' if aktiv == ziel }}">{{ name }}</a>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro balken(c, gesamt) -%}
+<div class="balken" title="erfüllt {{ c['erfüllt'] }}, nicht erfüllt {{ c['nicht erfüllt'] }}, nicht anwendbar {{ c['nicht anwendbar'] }}, offen {{ c['offen'] }}">
+  {% if gesamt %}
+  <span class="b-erfuellt" style="width:{{ 100*c['erfüllt']/gesamt }}%"></span>
+  <span class="b-nicht-erfuellt" style="width:{{ 100*c['nicht erfüllt']/gesamt }}%"></span>
+  <span class="b-nicht-anwendbar" style="width:{{ 100*c['nicht anwendbar']/gesamt }}%"></span>
+  {% endif %}
+</div>
+{%- endmacro %}

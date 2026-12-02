@@ -1,0 +1,28 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs, status %}
+{% block titel %}Maßnahmen{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'massnahmen') }}
+<p class="info">Der Umsetzungsplan (Kap. 4.3 bis 4.5) verknüpft konkrete Maßnahmen mit den Anforderungen, die sie adressieren. Eine Maßnahme kann mehrere Anforderungen abdecken. Für jede Maßnahme werden Zuständigkeit, Frist und Nachweis festgehalten.</p>
+<p><a class="knopf" href="{{ url_for('isms.massnahme', vid=v.id) }}">Neue Maßnahme</a></p>
+
+{% if offene_anf %}
+<div class="hinweis">⚠ {{ offene_anf|length }} nicht erfüllte Anforderungen haben noch keine Maßnahme:
+{% for b in offene_anf[:15] %}<a href="{{ url_for('isms.anforderung', vid=v.id, aid=b.anforderung_id) }}">{{ b.anforderung_id }}</a>{{ ', ' if not loop.last }}{% endfor %}{% if offene_anf|length > 15 %} …{% endif %}</div>
+{% endif %}
+
+<table>
+<tr><th>Maßnahme</th><th>Priorität</th><th>Status</th><th>Frist</th><th>Zuständig</th><th>Anforderungen</th></tr>
+{% for m in liste %}
+<tr>
+  <td><a href="{{ url_for('isms.massnahme', vid=v.id, mid=m.id) }}"><b>{{ m.titel }}</b></a></td>
+  <td>{{ m.prioritaet }}</td>
+  <td><span class="etikett {{ 's-erfuellt' if m.status == 'umgesetzt' else ('s-nicht-anwendbar' if m.status == 'verworfen' else 's-offen') }}">{{ m.status }}</span></td>
+  <td {% if m.ueberfaellig %}style="color:var(--rot);font-weight:600" title="überfällig"{% endif %}>{{ m.frist|datum }}</td>
+  <td class="klein">{{ m.zustaendig or '' }}{% if m.zustaendig_operativ %}<br><span class="gedimmt">operativ: {{ m.zustaendig_operativ }}</span>{% endif %}</td>
+  <td class="klein">{% for b in m.bewertungen %}<a href="{{ url_for('isms.anforderung', vid=v.id, aid=b.anforderung_id) }}">{{ b.anforderung_id }}</a>{{ ', ' if not loop.last }}{% endfor %}</td>
+</tr>
+{% else %}<tr><td colspan="6" class="gedimmt">Noch keine Maßnahmen erfasst.</td></tr>{% endfor %}
+</table>
+{% endblock %}

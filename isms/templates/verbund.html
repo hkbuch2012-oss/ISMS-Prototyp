@@ -1,0 +1,51 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs, balken, status %}
+{% block titel %}{{ v.name }}{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'verbund') }}
+{% if v.beschreibung %}<p>{{ v.beschreibung }}</p>{% endif %}
+<p class="klein"><a href="{{ url_for('isms.verbund_bearbeiten', vid=v.id) }}">Angaben bearbeiten</a></p>
+
+<div class="raster">
+  <div class="karte"><div class="zahl">{{ v.assets|length }}</div>Assets erfasst</div>
+  <div class="karte"><div class="zahl">{{ k.paket }}</div>Anforderungen im Paket<br><span class="klein gedimmt">{{ k.modal['MUSS'] }} MUSS, {{ k.modal['SOLLTE'] }} SOLLTE, {{ k.modal['KANN'] }} KANN</span></div>
+  <div class="karte"><div class="zahl">{{ k.quote }} %</div>bewertet ({{ k.bearbeitet }} von {{ k.paket }})</div>
+  <div class="karte"><div class="zahl">{{ k.erfuellt_quote }} %</div>der anwendbaren Anforderungen erfüllt</div>
+</div>
+
+{% if not v.assets %}
+<div class="karte info">Noch keine Assets erfasst. Das Paket enthält deshalb nur die Anforderungen, die immer gelten. <a href="{{ url_for('isms.assets', vid=v.id) }}">Jetzt Assets erfassen</a>.</div>
+{% endif %}
+
+<div class="zwei">
+  <div class="karte">
+    <h2 style="margin-top:0">Stand nach Praktiken</h2>
+    <table class="klein">
+      <tr><th>Praktik</th><th>Im Paket</th><th>Fortschritt</th>{% for s in STATUS_WERTE %}<th>{{ s }}</th>{% endfor %}</tr>
+      {% for p in praktiken %}{% set c = k.nach_praktik.get(p.kuerzel) %}{% if c %}{% set n = c.values()|sum %}
+      <tr>
+        <td><a href="{{ url_for('isms.paket', vid=v.id) }}#{{ p.kuerzel }}">{{ p.kuerzel }}</a> {{ p.titel }}</td>
+        <td>{{ n }}</td><td>{{ balken(c, n) }}</td>
+        {% for s in STATUS_WERTE %}<td>{{ c[s] or '' }}</td>{% endfor %}
+      </tr>{% endif %}{% endfor %}
+    </table>
+  </div>
+  <div>
+    <div class="karte">
+      <h2 style="margin-top:0">Handlungsbedarf</h2>
+      <p>{{ status('offen') }} {{ k.status['offen'] }} Anforderungen noch nicht bewertet</p>
+      <p>{{ status('nicht erfüllt') }} {{ k.status['nicht erfüllt'] }} Anforderungen nicht erfüllt</p>
+      <p>⚠ {{ k.offen_hinweise }} Bewertungen mit Hinweisen zur Vollständigkeit</p>
+      {% if ueberfaellig %}<p style="color:var(--rot)"><b>{{ ueberfaellig|length }} Maßnahmen sind überfällig.</b></p>{% endif %}
+    </div>
+    <div class="karte">
+      <h2 style="margin-top:0">Nächste Maßnahmen</h2>
+      {% for m in naechste %}
+        <p class="klein"><a href="{{ url_for('isms.massnahme', vid=v.id, mid=m.id) }}">{{ m.titel }}</a><br><span class="gedimmt">Frist {{ m.frist|datum or 'offen' }} · {{ m.zustaendig or 'Zuständigkeit offen' }}</span></p>
+      {% else %}<p class="klein gedimmt">Noch keine Maßnahmen geplant.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% if v.berechnet_am %}<p class="klein gedimmt">Anforderungspaket zuletzt berechnet am {{ v.berechnet_am|datum }}.</p>{% endif %}
+{% endblock %}

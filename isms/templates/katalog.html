@@ -1,0 +1,65 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import csrf, modal %}
+{% block titel %}Katalog{% endblock %}
+{% block inhalt %}
+<h1>Grundschutz++-Katalog</h1>
+{% if info %}
+<p class="unterzeile">{{ info.titel }} · Version {{ info.version }} · OSCAL {{ info.oscal_version }} · eingelesen am {{ info.importiert_am|datum }} · Quelle: {{ info.quelle }}</p>
+<div class="raster">
+  <div class="karte"><div class="zahl">{{ info.anzahl }}</div>Anforderungen in {{ praktiken|length }} Praktiken</div>
+  <div class="karte"><div class="zahl">{{ statistik.niveau['normal-SdT'] }} <small>/ {{ statistik.niveau['erhöht'] }}</small></div>normal-SdT / erhöht</div>
+  <div class="karte"><div class="zahl">{{ statistik.modal['MUSS'] }} · {{ statistik.modal['SOLLTE'] }} · {{ statistik.modal['KANN'] }}</div>MUSS · SOLLTE · KANN</div>
+  <div class="karte"><div class="zahl">{{ statistik.zok }}</div>Zielobjektkategorien, {{ statistik.ohne_zok }} Anforderungen ohne Kategorie</div>
+</div>
+{% endif %}
+
+<details class="karte">
+  <summary><b>Katalog aktualisieren</b></summary>
+  <div class="zwei" style="margin-top:12px">
+    <div>
+      <h3>Aus dem Internet (GitHub)</h3>
+      <p class="klein">Lädt die aktuelle Fassung aus der <a href="https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek" target="_blank" rel="noopener">Stand-der-Technik-Bibliothek</a> des BSI. Erfasste Bewertungen bleiben erhalten, die Anforderungspakete werden neu berechnet.</p>
+      <form method="post" action="{{ url_for('isms.katalog_aktualisieren') }}">{{ csrf() }}<button>Jetzt herunterladen</button></form>
+    </div>
+    <div>
+      <h3>Aus einer Datei</h3>
+      <p class="klein">Für Netze ohne Internetzugang. Die Datei heißt <code>Grundschutz++-resolved_catalog.json</code>.</p>
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('isms.katalog_hochladen') }}">{{ csrf() }}
+        <label>Katalog (OSCAL JSON)</label><input type="file" name="katalog" accept=".json">
+        <label>Zielobjektkategorien (CSV, optional)</label><input type="file" name="zok" accept=".csv">
+        <p><button class="zweit">Hochladen</button></p>
+      </form>
+    </div>
+  </div>
+</details>
+
+<h2>Anforderungen durchsuchen</h2>
+<div class="filter">
+  <div class="breit"><label>Suche</label><input type="search" id="q" placeholder="ID, Titel oder Text"></div>
+  <div><label>Praktik</label><select id="fp"><option value="">alle</option>{% for p in praktiken %}<option value="{{ p.kuerzel }}">{{ p.kuerzel }} {{ p.titel }}</option>{% endfor %}</select></div>
+  <div><label>Niveau</label><select id="fn"><option value="">alle</option><option>normal-SdT</option><option>erhöht</option></select></div>
+  <div><label>Zielobjektkategorie</label><select id="fz"><option value="">alle</option><option value="-">ohne</option>{% for typ, liste in zok.items() %}{% for z in liste %}<option>{{ z.name }}</option>{% endfor %}{% endfor %}</select></div>
+</div>
+<p class="klein gedimmt"><span id="anz"></span> Anforderungen angezeigt</p>
+<table id="tab">
+<tr><th>ID</th><th>Titel</th><th>Modalverb</th><th>Niveau</th><th>Zielobjektkategorien</th></tr>
+{% for a in anforderungen %}
+<tr data-p="{{ a.praktik }}" data-n="{{ a.niveau }}" data-z="{{ a.zielobjektkategorien or '-' }}" data-t="{{ (a.id ~ ' ' ~ a.titel ~ ' ' ~ a.text_roh)|lower }}">
+  <td class="id">{% if a.eltern_id %}&nbsp;&nbsp;↳ {% endif %}<a href="{{ url_for('isms.katalog_anforderung', aid=a.id) }}">{{ a.id }}</a></td>
+  <td>{{ a.titel }}</td><td>{{ modal(a.modalverb) }}</td><td class="klein">{{ a.niveau }}</td><td class="klein">{{ a.zielobjektkategorien }}</td>
+</tr>
+{% endfor %}
+</table>
+<script>
+(function(){
+  const q=document.getElementById('q'),fp=document.getElementById('fp'),fn=document.getElementById('fn'),fz=document.getElementById('fz'),anz=document.getElementById('anz');
+  const zeilen=[...document.querySelectorAll('#tab tr[data-p]')];
+  function f(){let n=0;const t=q.value.toLowerCase();
+    zeilen.forEach(z=>{const zs=z.dataset.z.split(',').map(s=>s.trim());
+      const ok=(!t||z.dataset.t.includes(t))&&(!fp.value||z.dataset.p===fp.value)&&(!fn.value||z.dataset.n===fn.value)&&(!fz.value||zs.includes(fz.value));
+      z.style.display=ok?'':'none'; if(ok)n++;}); anz.textContent=n;}
+  [q,fp,fn,fz].forEach(e=>e.addEventListener('input',f)); f();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs, csrf %}
+{% block titel %}Assets{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'assets') }}
+<p class="info">Erfasse hier die Bestandteile des Informationsverbunds und ordne ihnen Zielobjektkategorien zu (BSI-Standard 300-1, Kap. 3.3). Daraus ergibt sich automatisch das Anforderungspaket. Übergeordnete Kategorien gelten automatisch mit: Wer „Serverräume“ wählt, bekommt auch die Anforderungen für „Räume“ und „Standorte“.</p>
+
+{% if v.assets %}
+<table>
+  <tr><th>Asset</th><th>Anzahl</th><th>Verantwortlich</th><th>Zielobjektkategorien</th><th></th></tr>
+  {% for a in v.assets %}
+  <tr>
+    <td><b>{{ a.name }}</b><br><span class="klein gedimmt">{{ a.beschreibung or '' }}</span></td>
+    <td>{{ a.anzahl or '' }}</td><td>{{ a.verantwortlich or '' }}</td>
+    <td class="klein">{{ a.zielobjektkategorien or '–' }}</td>
+    <td style="white-space:nowrap"><a href="{{ url_for('isms.asset_bearbeiten', vid=v.id, aid=a.id) }}">bearbeiten</a>
+      <form class="inline" method="post" action="{{ url_for('isms.asset_loeschen', vid=v.id, aid=a.id) }}" onsubmit="return confirm('Asset wirklich löschen?')">{{ csrf() }}<button class="zweit" style="padding:2px 8px;margin-left:6px">löschen</button></form></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<div class="karte" style="margin-top:18px" id="formular">
+  <h2 style="margin-top:0">{{ 'Asset bearbeiten: ' ~ asset.name if asset else 'Neues Asset' }}</h2>
+  <form method="post" action="{{ url_for('isms.asset_bearbeiten', vid=v.id, aid=asset.id) if asset else url_for('isms.asset_neu', vid=v.id) }}">{{ csrf() }}
+    <div class="feldreihe">
+      <div><label>Bezeichnung</label><input type="text" name="name" value="{{ asset.name if asset else '' }}" required placeholder="z. B. Dateiserver"></div>
+      <div><label>Anzahl</label><input type="text" name="anzahl" value="{{ asset.anzahl if asset and asset.anzahl else '' }}"></div>
+      <div><label>Verantwortlich</label><input type="text" name="verantwortlich" value="{{ asset.verantwortlich if asset and asset.verantwortlich else '' }}"></div>
+    </div>
+    <label>Beschreibung</label><input type="text" name="beschreibung" value="{{ asset.beschreibung if asset and asset.beschreibung else '' }}">
+    <label>Zielobjektkategorien</label>
+    {% set gewaehlt = asset.zok_liste() if asset else [] %}
+    <div class="zokwahl">
+      {% for typ, liste in zok.items() %}
+      <div class="gruppe"><b>{{ typ }}</b>
+        {% for z in liste %}
+        <label title="{{ z.definition }}{% if z.beispiel %}&#10;Beispiele: {{ z.beispiel }}{% endif %}"><input type="checkbox" name="zok" value="{{ z.name }}" {{ 'checked' if z.name in gewaehlt }}> {{ z.name }}{% if z.eltern %} <span class="gedimmt klein">({{ z.eltern }})</span>{% endif %}</label>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="klein gedimmt">Tipp: Mit der Maus über einer Kategorie erscheinen Definition und Beispiele des BSI. In Klammern steht die übergeordnete Kategorie.</p>
+    <p><button>{{ 'Speichern' if asset else 'Asset hinzufügen' }}</button>{% if asset %} <a class="knopf zweit" href="{{ url_for('isms.assets', vid=v.id) }}">Abbrechen</a>{% endif %}</p>
+  </form>
+</div>
+{% endblock %}

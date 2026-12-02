@@ -1,0 +1,18 @@
+Copyright (c) 2026 Heiko B.
+Alle Rechte vorbehalten.
+
+Diese Software (Quellcode, Vorlagen, Stylesheets, Startskripte und
+Dokumentation) ist urheberrechtlich geschützt. Ohne vorherige schriftliche
+Zustimmung des Rechteinhabers ist es nicht gestattet, sie ganz oder teilweise
+zu vervielfältigen, zu verändern, zu verbreiten, öffentlich zugänglich zu
+machen oder anderweitig zu nutzen.
+
+Ausgenommen sind die Dateien im Ordner "katalog". Sie stammen aus der
+Stand-der-Technik-Bibliothek des Bundesamts für Sicherheit in der
+Informationstechnik (BSI), https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek,
+und stehen unter der Lizenz Creative Commons Namensnennung - Weitergabe unter
+gleichen Bedingungen 4.0 International (CC BY-SA 4.0).
+
+Die verwendeten Python-Pakete (Flask, SQLAlchemy, openpyxl, reportlab,
+waitress) stehen unter ihren jeweiligen Lizenzen und sind nicht Bestandteil
+dieses Repositorys.

@@ -1,0 +1,100 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs, csrf, status, modal %}
+{% block titel %}{{ anf.id }}{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'paket') }}
+<div class="leiste">
+  <a href="{{ url_for('isms.paket', vid=v.id) }}#{{ anf.praktik }}">‹ zurück zum Paket</a>
+  {% if naechste %}<a class="rechts" href="{{ url_for('isms.anforderung', vid=v.id, aid=naechste) }}">nächste Anforderung ({{ naechste }}) ›</a>{% endif %}
+</div>
+<h1 style="margin-top:10px">{{ anf.id }} {{ anf.titel }}</h1>
+<p class="unterzeile">{{ modal(anf.modalverb) }} · Niveau {{ anf.niveau }} · Aufwand {{ anf.aufwand }} von 5 · Praktik {{ anf.praktik }}, {{ anf.themenbereich }} {{ anf.themenbereich_titel }}
+{% if eltern %} · vertieft <a href="{{ url_for('isms.anforderung', vid=v.id, aid=eltern.id) }}">{{ eltern.id }} {{ eltern.titel }}</a>{% endif %}</p>
+
+<div class="anforderungstext">{{ text|safe }}</div>
+<p class="klein gedimmt">Auswahl: {{ b.auswahl_grund }}{% if b.manuell_aufgenommen %} · Begründung der Ergänzung: {{ b.manuell_grund }}{% endif %}</p>
+
+{% if not b.im_paket %}
+<div class="karte">
+  <h2 style="margin-top:0">Nicht im Anforderungspaket</h2>
+  <p class="klein">Diese Anforderung wurde nicht ausgewählt. Du kannst sie mit Begründung ergänzen, zum Beispiel als Ergebnis einer Risikobetrachtung (Kap. 3.4.3).</p>
+  <form method="post">{{ csrf() }}<input type="hidden" name="aktion" value="aufnehmen">
+    <label>Begründung</label><input type="text" name="manuell_grund" required>
+    <p><button class="zweit">In das Paket aufnehmen</button></p>
+  </form>
+</div>
+{% else %}
+
+{% for h in hinweise %}<div class="hinweis">⚠ {{ h }}</div>{% endfor %}
+
+<div class="zwei">
+<div class="karte">
+  <h2 style="margin-top:0">Umsetzungsstatus</h2>
+  <form method="post">{{ csrf() }}
+    {% if naechste %}<input type="hidden" name="weiter" id="weiter" value="">{% endif %}
+    <div class="feldreihe">
+      <div><label>Status</label>
+        <select name="status" id="status">{% for s in STATUS_WERTE %}<option {{ 'selected' if s == b.status }}>{{ s }}</option>{% endfor %}</select></div>
+      <div id="nichterf"><label>Nichterfüllung</label>
+        <select name="nichterfuellung">
+          <option value="">bitte wählen</option>
+          <option value="temporär" {{ 'selected' if b.nichterfuellung == 'temporär' }}>temporär (Erfüllung geplant)</option>
+          <option value="dauerhaft" {{ 'selected' if b.nichterfuellung == 'dauerhaft' }}>dauerhaft (Risikobetrachtung nötig)</option>
+        </select></div>
+      <div><label>Zuständig</label><input type="text" name="zustaendig" value="{{ b.zustaendig or '' }}"></div>
+    </div>
+    <label>Begründung / Beschreibung der Umsetzung</label>
+    <textarea name="begruendung" placeholder="Wie ist die Anforderung umgesetzt? Warum nicht anwendbar? Warum noch nicht erfüllt?">{{ b.begruendung or '' }}</textarea>
+    <label>Nachweis</label>
+    <input type="text" name="nachweis" value="{{ b.nachweis or '' }}" placeholder="z. B. Dokument, Ablageort, Prüfbericht, Ticketnummer">
+    <div class="feldreihe">
+      <div><label>Geprüft am</label><input type="date" name="geprueft_am" value="{{ b.geprueft_am.isoformat() if b.geprueft_am else '' }}"></div>
+      <div><label>Geprüft von</label><input type="text" name="geprueft_von" value="{{ b.geprueft_von or '' }}" placeholder="{{ benutzer }}"></div>
+    </div>
+    {% if eigene_params %}
+    <h3>Parameter dieser Anforderung</h3>
+    {% for p in eigene_params %}
+      <input type="hidden" name="param_id" value="{{ p.id }}">
+      <label>{{ p.bezeichnung }} <span class="gedimmt klein">({{ p.id }}{% if p.vorgabe %}, Vorgabe des Katalogs: {{ p.vorgabe }}{% endif %})</span></label>
+      <input type="text" name="param_{{ p.id }}" value="{{ werte.get(p.id, '') }}">
+    {% endfor %}
+    {% endif %}
+    <p class="leiste"><button>Speichern</button>
+      {% if naechste %}<button class="zweit" onclick="document.getElementById('weiter').value='{{ url_for('isms.anforderung', vid=v.id, aid=naechste) }}'">Speichern und weiter</button>{% endif %}</p>
+    {% if b.geaendert_am %}<p class="klein gedimmt">Zuletzt geändert am {{ b.geaendert_am|datum }} von {{ b.geaendert_von }}.</p>{% endif %}
+  </form>
+</div>
+
+<div>
+  <div class="karte">
+    <h2 style="margin-top:0">Maßnahmen</h2>
+    {% for m in b.massnahmen %}
+      <p class="klein"><a href="{{ url_for('isms.massnahme', vid=v.id, mid=m.id) }}"><b>{{ m.titel }}</b></a><br>
+      <span class="gedimmt">{{ m.status }} · Frist {{ m.frist|datum or 'offen' }} · {{ m.zustaendig or 'Zuständigkeit offen' }}</span>
+      <form class="inline" method="post" action="{{ url_for('isms.anforderung_massnahme_verknuepfen', vid=v.id, aid=anf.id) }}">{{ csrf() }}<input type="hidden" name="massnahme_id" value="{{ m.id }}"><input type="hidden" name="aktion" value="loesen"><button class="zweit" style="padding:0 6px;font-size:12px">lösen</button></form></p>
+    {% else %}<p class="klein gedimmt">Noch keine Maßnahme verknüpft.</p>{% endfor %}
+    <p><a class="knopf" href="{{ url_for('isms.massnahme', vid=v.id) }}?anf={{ anf.id }}&weiter={{ url_for('isms.anforderung', vid=v.id, aid=anf.id)|urlencode }}">Neue Maßnahme</a></p>
+    {% set andere = alle_massnahmen|reject('in', b.massnahmen)|list %}
+    {% if andere %}
+    <form method="post" action="{{ url_for('isms.anforderung_massnahme_verknuepfen', vid=v.id, aid=anf.id) }}">{{ csrf() }}
+      <label>Vorhandene Maßnahme verknüpfen</label>
+      <select name="massnahme_id">{% for m in andere %}<option value="{{ m.id }}">{{ m.titel }}</option>{% endfor %}</select>
+      <p><button class="zweit">Verknüpfen</button></p>
+    </form>{% endif %}
+  </div>
+  {% if b.manuell_aufgenommen %}
+  <div class="karte"><form method="post">{{ csrf() }}<input type="hidden" name="aktion" value="entfernen">
+    <p class="klein">Diese Anforderung wurde manuell ergänzt.</p><button class="zweit">Ergänzung zurücknehmen</button></form></div>
+  {% endif %}
+</div>
+</div>
+{% endif %}
+
+{% include "_metadaten.html" %}
+{% if kinder %}<h2>Vertiefende Anforderungen</h2><ul>{% for k in kinder %}<li><a href="{{ url_for('isms.anforderung', vid=v.id, aid=k.id) }}">{{ k.id }}</a> {{ k.titel }} ({{ k.niveau }})</li>{% endfor %}</ul>{% endif %}
+<script>
+(function(){const s=document.getElementById('status'),n=document.getElementById('nichterf');
+ if(!s)return; const f=()=>n.style.display=s.value==='nicht erfüllt'?'':'none'; s.addEventListener('change',f); f();})();
+</script>
+{% endblock %}

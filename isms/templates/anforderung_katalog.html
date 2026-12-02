@@ -1,0 +1,12 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import modal %}
+{% block titel %}{{ anf.id }}{% endblock %}
+{% block inhalt %}
+<p class="gedimmt klein" style="margin:0"><a href="{{ url_for('isms.katalog') }}">Katalog</a> › {{ anf.praktik }} › {{ anf.themenbereich }} {{ anf.themenbereich_titel }}</p>
+<h1>{{ anf.id }} {{ anf.titel }}</h1>
+<p class="unterzeile">{{ modal(anf.modalverb) }} · Niveau {{ anf.niveau }} · Aufwand {{ anf.aufwand }}{% if anf.eltern_id %} · vertieft <a href="{{ url_for('isms.katalog_anforderung', aid=anf.eltern_id) }}">{{ anf.eltern_id }}</a>{% endif %}</p>
+<div class="anforderungstext">{{ text|safe }}</div>
+{% include "_metadaten.html" %}
+{% if kinder %}<h2>Vertiefende Anforderungen</h2><ul>{% for k in kinder %}<li><a href="{{ url_for('isms.katalog_anforderung', aid=k.id) }}">{{ k.id }}</a> {{ k.titel }} ({{ k.niveau }})</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

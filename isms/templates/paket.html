@@ -1,0 +1,56 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs, status, modal, csrf %}
+{% block titel %}Anforderungspaket{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'paket') }}
+<p class="info">Das Paket enthält <b>{{ anzahl_paket }}</b> Anforderungen. Den Umsetzungsstatus kannst du direkt in der Liste setzen (wird sofort gespeichert) oder per Klick auf die ID ausführlich mit Begründung, Nachweis und Maßnahmen erfassen. Status nach BSI-Standard 300-1, Kap. 4.1.1: erfüllt, nicht erfüllt, nicht anwendbar.</p>
+
+<div class="filter">
+  <div class="breit"><label>Suche</label><input type="search" id="q" placeholder="ID, Titel, Zuständigkeit"></div>
+  <div><label>Praktik</label><select id="fp"><option value="">alle</option>{% for p in praktiken %}<option value="{{ p.kuerzel }}">{{ p.kuerzel }} {{ p.titel }}</option>{% endfor %}</select></div>
+  <div><label>Status</label><select id="fs"><option value="">alle</option>{% for s in STATUS_WERTE %}<option>{{ s }}</option>{% endfor %}</select></div>
+  <div><label>Modalverb</label><select id="fm"><option value="">alle</option><option>MUSS</option><option>SOLLTE</option><option>KANN</option></select></div>
+  <div><label>Umfang</label><select id="fu"><option value="1">nur im Paket</option><option value="0">nicht im Paket (mit Grund)</option><option value="">alle</option></select></div>
+  <div><label><input type="checkbox" id="fh"> nur mit Hinweisen ⚠</label></div>
+</div>
+<p class="klein gedimmt"><span id="anz"></span> Anforderungen angezeigt</p>
+
+<table id="tab">
+<tr><th>ID</th><th>Titel</th><th>Modalverb</th><th>Status</th><th>Zuständig</th><th>Begründung der Auswahl</th></tr>
+{% set ns = namespace(p='') %}
+{% for b in bewertungen %}{% set a = b.anforderung %}{% if a %}
+{% if a.praktik != ns.p %}{% set ns.p = a.praktik %}<tr class="kopfzeile" data-kopf="{{ a.praktik }}" id="{{ a.praktik }}"><td colspan="6" style="background:var(--grau-hell)"><b>{{ a.praktik }} {% for p in praktiken %}{% if p.kuerzel == a.praktik %}{{ p.titel }}{% endif %}{% endfor %}</b></td></tr>{% endif %}
+<tr data-p="{{ a.praktik }}" data-s="{{ b.status }}" data-m="{{ a.modalverb }}" data-u="{{ 1 if b.im_paket else 0 }}" data-h="{{ 1 if b.id in hinweis_ids else 0 }}" data-t="{{ (a.id ~ ' ' ~ a.titel ~ ' ' ~ (b.zustaendig or ''))|lower }}">
+  <td class="id">{% if a.eltern_id %}&nbsp;&nbsp;↳ {% endif %}<a href="{{ url_for('isms.anforderung', vid=v.id, aid=a.id) }}">{{ a.id }}</a>{% if b.id in hinweis_ids %} <span title="Bewertung unvollständig">⚠</span>{% endif %}</td>
+  <td>{{ a.titel }}{% if b.massnahmen %} <span class="klein gedimmt">· {{ b.massnahmen|length }} Maßn.</span>{% endif %}</td>
+  <td>{{ modal(a.modalverb) }}</td>
+  <td>{% if b.im_paket %}
+    <select class="schnell" data-aid="{{ a.id }}" style="width:auto;padding:2px 4px">
+      {% for s in STATUS_WERTE %}<option {{ 'selected' if s == b.status }}>{{ s }}</option>{% endfor %}
+    </select>{% else %}<span class="gedimmt klein">nicht im Paket</span>{% endif %}</td>
+  <td class="klein">{{ b.zustaendig or '' }}</td>
+  <td class="klein gedimmt">{{ b.auswahl_grund }}</td>
+</tr>{% endif %}
+{% endfor %}
+</table>
+<script>
+(function(){
+  const el=id=>document.getElementById(id);
+  const q=el('q'),fp=el('fp'),fs=el('fs'),fm=el('fm'),fu=el('fu'),fh=el('fh'),anz=el('anz');
+  const zeilen=[...document.querySelectorAll('#tab tr[data-p]')], koepfe=[...document.querySelectorAll('#tab tr[data-kopf]')];
+  function f(){let n=0;const t=q.value.toLowerCase();const sichtbar=new Set();
+    zeilen.forEach(z=>{const d=z.dataset;const ok=(!t||d.t.includes(t))&&(!fp.value||d.p===fp.value)&&(!fs.value||(d.s===fs.value&&d.u==='1'))&&(!fm.value||d.m===fm.value)&&(fu.value===''||d.u===fu.value)&&(!fh.checked||d.h==='1');
+      z.style.display=ok?'':'none'; if(ok){n++;sichtbar.add(d.p);}});
+    koepfe.forEach(k=>k.style.display=sichtbar.has(k.dataset.kopf)?'':'none'); anz.textContent=n;}
+  [q,fp,fs,fm,fu,fh].forEach(e=>e.addEventListener('input',f)); f();
+  document.querySelectorAll('select.schnell').forEach(s=>s.addEventListener('change',async()=>{
+    const fd=new FormData(); fd.append('csrf','{{ csrf_token }}'); fd.append('aid',s.dataset.aid); fd.append('status',s.value);
+    const r=await fetch('{{ url_for("isms.schnellstatus", vid=v.id) }}',{method:'POST',body:fd});
+    const z=s.closest('tr'); if(r.ok){z.dataset.s=s.value; s.style.outline='2px solid #2e9e62'; setTimeout(()=>s.style.outline='',800);
+      if(s.value!=='erfüllt' && s.value!=='offen'){ s.title='Bitte Begründung in der Detailansicht ergänzen'; }}
+    else { s.style.outline='2px solid #d9534f'; alert('Speichern fehlgeschlagen. Bitte Seite neu laden.'); }
+  }));
+})();
+</script>
+{% endblock %}

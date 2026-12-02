@@ -1,0 +1,26 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs, csrf %}
+{% block inhalt %}
+{{ tabs(v, 'verbund') }}
+<div class="karte">
+<form method="post">{{ csrf() }}
+  <div class="feldreihe">
+    <div><label>Name</label><input type="text" name="name" value="{{ v.name }}" required></div>
+    <div><label>Institution</label><input type="text" name="institution" value="{{ v.institution or '' }}"></div>
+  </div>
+  <label>Beschreibung und Abgrenzung</label><textarea name="beschreibung">{{ v.beschreibung or '' }}</textarea>
+  <label>Sicherheitsniveau</label>
+  <select name="sicherheitsniveau">
+    {% for n in ['normal-SdT', 'erhöht'] %}<option {{ 'selected' if v.sicherheitsniveau == n }}>{{ n }}</option>{% endfor %}
+  </select>
+  <p class="klein gedimmt">Eine Änderung des Niveaus berechnet das Anforderungspaket neu. Bereits erfasste Bewertungen bleiben erhalten.</p>
+  <p><button>Speichern</button></p>
+</form>
+</div>
+<details class="karte"><summary>Informationsverbund löschen</summary>
+<form method="post" action="{{ url_for('isms.verbund_loeschen', vid=v.id) }}">{{ csrf() }}
+  <p class="klein">Löscht den Verbund mit allen Assets, Bewertungen und Maßnahmen. Zur Bestätigung den Namen eingeben: <b>{{ v.name }}</b></p>
+  <input type="text" name="bestaetigung"><p><button class="gefahr">Endgültig löschen</button></p>
+</form></details>
+{% endblock %}

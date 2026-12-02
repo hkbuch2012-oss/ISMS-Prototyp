@@ -1,0 +1,14 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs %}
+{% block titel %}Protokoll{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'protokollseite') }}
+<p class="info">Das Protokoll hält jede Änderung mit Zeitpunkt und Person fest (Historie nach Kap. 4.3). Einträge können in der Oberfläche nicht geändert oder gelöscht werden. Angezeigt werden die letzten 1.000 Einträge.</p>
+<table>
+<tr><th>Zeitpunkt</th><th>Person</th><th>Aktion</th><th>Objekt</th><th>Details</th></tr>
+{% for e in eintraege %}
+<tr><td class="klein" style="white-space:nowrap">{{ e.zeitpunkt|datum }}</td><td class="klein">{{ e.benutzer }}</td><td>{{ e.aktion }}</td><td class="id">{{ e.objekt }}</td><td class="klein">{{ e.details or '' }}</td></tr>
+{% else %}<tr><td colspan="5" class="gedimmt">Keine Einträge.</td></tr>{% endfor %}
+</table>
+{% endblock %}

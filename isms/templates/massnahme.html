@@ -1,0 +1,44 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs, csrf %}
+{% block titel %}Maßnahme{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'massnahmen') }}
+<div class="karte">
+<h2 style="margin-top:0">{{ 'Maßnahme bearbeiten' if m else 'Neue Maßnahme' }}</h2>
+<form method="post">{{ csrf() }}
+  <input type="hidden" name="weiter" value="{{ weiter }}">
+  <label>Titel</label><input type="text" name="titel" required value="{{ m.titel if m else titel_vorschlag }}">
+  <label>Beschreibung</label><textarea name="beschreibung">{{ m.beschreibung if m and m.beschreibung else '' }}</textarea>
+  <div class="feldreihe">
+    <div><label>Zuständig (fachlich)</label><input type="text" name="zustaendig" value="{{ m.zustaendig if m and m.zustaendig else '' }}"></div>
+    <div><label>Zuständig (operativ)</label><input type="text" name="zustaendig_operativ" value="{{ m.zustaendig_operativ if m and m.zustaendig_operativ else '' }}"></div>
+    <div><label>Frist</label><input type="date" name="frist" value="{{ m.frist.isoformat() if m and m.frist else '' }}"></div>
+  </div>
+  <div class="feldreihe">
+    <div><label>Priorität</label><select name="prioritaet">{% for p in PRIORITAETEN %}<option {{ 'selected' if (m and m.prioritaet == p) or (not m and p == 'mittel') }}>{{ p }}</option>{% endfor %}</select></div>
+    <div><label>Status</label><select name="status">{% for s in MASSNAHMEN_STATUS %}<option {{ 'selected' if m and m.status == s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div><label>Umgesetzt am</label><input type="date" name="umgesetzt_am" value="{{ m.umgesetzt_am.isoformat() if m and m.umgesetzt_am else '' }}"></div>
+  </div>
+  <label>Nachweis</label><input type="text" name="nachweis" value="{{ m.nachweis if m and m.nachweis else '' }}" placeholder="z. B. Dokument, Konfigurationsprüfung, Prüfbericht">
+
+  <label>Adressierte Anforderungen</label>
+  <input type="search" id="q" placeholder="Anforderungen filtern" style="margin-bottom:6px">
+  <div style="max-height:320px;overflow:auto;border:1px solid var(--linie);border-radius:6px;padding:6px 10px;background:#fff" id="liste">
+    {% for b in paket %}
+    <label style="font-weight:400;margin:2px 0" data-t="{{ (b.anforderung_id ~ ' ' ~ b.anforderung.titel)|lower }}"><input type="checkbox" name="anforderungen" value="{{ b.anforderung_id }}" {{ 'checked' if b.anforderung_id in vorauswahl }}>
+      <span class="id">{{ b.anforderung_id }}</span> {{ b.anforderung.titel }} <span class="gedimmt klein">({{ b.status }})</span></label>
+    {% endfor %}
+  </div>
+  <p class="leiste"><button>Speichern</button> <a class="knopf zweit" href="{{ weiter or url_for('isms.massnahmen', vid=v.id) }}">Abbrechen</a></p>
+  {% if m and m.geaendert_am %}<p class="klein gedimmt">Zuletzt geändert am {{ m.geaendert_am|datum }} von {{ m.geaendert_von }}.</p>{% endif %}
+</form>
+{% if m %}
+<form method="post" action="{{ url_for('isms.massnahme_loeschen', vid=v.id, mid=m.id) }}" onsubmit="return confirm('Maßnahme wirklich löschen?')">{{ csrf() }}<button class="gefahr">Maßnahme löschen</button></form>
+{% endif %}
+</div>
+<script>
+(function(){const q=document.getElementById('q');const l=[...document.querySelectorAll('#liste label')];
+q.addEventListener('input',()=>{const t=q.value.toLowerCase();l.forEach(x=>x.style.display=(!t||x.dataset.t.includes(t)||x.querySelector('input').checked)?'':'none');});})();
+</script>
+{% endblock %}

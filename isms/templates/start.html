@@ -1,0 +1,59 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import csrf, balken %}
+{% block titel %}Start{% endblock %}
+{% block inhalt %}
+<h1>Informationsverbünde</h1>
+<p class="unterzeile">Ein Informationsverbund ist der Geltungsbereich, für den das ISMS aufgebaut wird, zum Beispiel eine Behörde oder ein Amt.</p>
+
+{% if not info %}
+<div class="meldung fehler">Es ist noch kein Katalog eingelesen. Bitte zuerst unter <a href="{{ url_for('isms.katalog') }}">Katalog</a> den GS++-Katalog laden.</div>
+{% endif %}
+
+{% if verbuende %}
+<table>
+  <tr><th>Name</th><th>Sicherheitsniveau</th><th>Assets</th><th>Anforderungen im Paket</th><th>Bearbeitungsstand</th><th>Maßnahmen</th></tr>
+  {% for v in verbuende %}{% set k = zahlen[v.id] %}
+  <tr>
+    <td><a href="{{ url_for('isms.verbund', vid=v.id) }}"><b>{{ v.name }}</b></a><br><span class="gedimmt klein">{{ v.institution or '' }}</span></td>
+    <td>{{ v.sicherheitsniveau }}</td>
+    <td>{{ v.assets|length }}</td>
+    <td>{{ k.paket }}</td>
+    <td>{{ balken(k.status, k.paket) }}<span class="klein gedimmt">{{ k.quote }} % bewertet</span></td>
+    <td>{{ v.massnahmen|length }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="karte info">Noch kein Informationsverbund vorhanden. Lege unten einen neuen an oder starte mit dem Lehrbeispiel.</div>
+{% endif %}
+
+<div class="raster" style="margin-top:20px">
+  <div class="karte" style="grid-column: span 2">
+    <h2 style="margin-top:0">Neuen Informationsverbund anlegen</h2>
+    <form method="post" action="{{ url_for('isms.verbund_neu') }}">{{ csrf() }}
+      <div class="feldreihe">
+        <div><label>Name</label><input type="text" name="name" required placeholder="z. B. Stadtverwaltung, Hauptstandort"></div>
+        <div><label>Institution</label><input type="text" name="institution"></div>
+      </div>
+      <label>Beschreibung und Abgrenzung</label>
+      <textarea name="beschreibung" placeholder="Was gehört dazu, was ausdrücklich nicht?"></textarea>
+      <label>Sicherheitsniveau</label>
+      <select name="sicherheitsniveau">
+        <option value="normal-SdT">normal-SdT (normaler Schutzbedarf, Stand der Technik)</option>
+        <option value="erhöht">erhöht (zusätzlich die Anforderungen für erhöhten Schutzbedarf)</option>
+      </select>
+      <p><button>Anlegen</button></p>
+    </form>
+  </div>
+  <div class="karte">
+    <h2 style="margin-top:0">Zum Ausprobieren</h2>
+    <p class="klein">Das Lehrbeispiel <b>Gemeindeverwaltung Musterstadt</b> enthält zwölf Assets und einige gesetzte Parameter. Alle Angaben sind fiktiv.</p>
+    <form method="post" action="{{ url_for('isms.verbund_beispiel') }}">{{ csrf() }}<button class="zweit">Lehrbeispiel anlegen</button></form>
+  </div>
+</div>
+
+<div class="karte klein">
+  <b>So gehst du vor:</b> (1) Assets erfassen und Zielobjektkategorien zuordnen, (2) das daraus abgeleitete Anforderungspaket durchgehen und den Umsetzungsstatus eintragen, (3) Parameter festlegen, (4) für nicht erfüllte Anforderungen Maßnahmen mit Zuständigkeit und Frist planen, (5) Maßnahmenplan, Bericht und OSCAL-Dateien exportieren.
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs %}
+{% block titel %}Export{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'export') }}
+<div class="raster">
+  <div class="karte">
+    <h2 style="margin-top:0">Maßnahmenplan (Excel)</h2>
+    <p class="klein">Arbeitsmappe mit den Blättern Maßnahmenplan, offene Anforderungen, vollständiges Anforderungspaket, Assets, Parameter und Auswahlprotokoll. Gut zum Weiterbearbeiten und Filtern.</p>
+    <a class="knopf" href="{{ url_for('isms.export_excel', vid=v.id) }}">Excel herunterladen</a>
+  </div>
+  <div class="karte">
+    <h2 style="margin-top:0">Bericht (PDF)</h2>
+    <p class="klein">Statusbericht für Leitung und Gremien: Geltungsbereich, Assets, Umsetzungsstand nach Praktiken, Handlungsbedarf und Maßnahmenplan.</p>
+    <a class="knopf" href="{{ url_for('isms.export_pdf', vid=v.id) }}">PDF herunterladen</a>
+  </div>
+  <div class="karte">
+    <h2 style="margin-top:0">OSCAL (JSON)</h2>
+    <p class="klein">ZIP-Archiv mit dem Anforderungspaket als OSCAL-Profil und der Umsetzungsdokumentation als OSCAL System Security Plan (SSP). Damit lassen sich die Daten an OSCAL-fähige Werkzeuge übergeben.</p>
+    <a class="knopf" href="{{ url_for('isms.export_oscal', vid=v.id) }}">OSCAL-Paket herunterladen</a>
+  </div>
+</div>
+<p class="klein gedimmt">Jeder Export wird im Protokoll vermerkt.</p>
+{% endblock %}

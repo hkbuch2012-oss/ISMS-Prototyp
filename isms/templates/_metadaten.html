@@ -1,0 +1,13 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+<div class="karte" style="margin-top:16px">
+  <table class="klein">
+    <tr><th style="width:220px">Zielobjektkategorien</th><td>{{ anf.zielobjektkategorien or 'keine (gilt für den gesamten Informationsverbund)' }}</td></tr>
+    <tr><th>Art</th><td>{{ 'Methodik-Anforderung' if anf.methodik else 'Technisch-organisatorische Anforderung (Kernel)' }}</td></tr>
+    {% if anf.schutzziele %}<tr><th>Bezug zu Schutzzielen (0 bis 2)</th><td>{{ anf.schutzziele }}</td></tr>{% endif %}
+    {% if anf.gefaehrdungen %}<tr><th>Elementare Gefährdungen</th><td>{{ anf.gefaehrdungen }}</td></tr>{% endif %}
+    {% if anf.tags %}<tr><th>Schlagworte</th><td>{{ anf.tags }}</td></tr>{% endif %}
+  </table>
+</div>
+{% if anf.hinweis %}
+<details class="karte" open><summary><b>Umsetzungshinweise des BSI</b></summary><div class="vorlauf klein" style="margin-top:8px">{{ anf.hinweis }}</div></details>
+{% endif %}

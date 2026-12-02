@@ -1,0 +1,22 @@
+{# SPDX-FileCopyrightText: 2026 Heiko B. · Alle Rechte vorbehalten. Siehe LICENSE. #}
+{% extends "basis.html" %}
+{% from "_makros.html" import tabs, csrf %}
+{% block titel %}Parameter{% endblock %}
+{% block inhalt %}
+{{ tabs(v, 'parameter') }}
+<p class="info">Viele Anforderungen enthalten Gestaltungsspielräume, etwa „nach einer Frist“ oder „regelmäßig“. Hier legst du die Werte für deine Institution fest (BSI-Standard 300-1, Kap. 3.5). Leere Felder bleiben offen und erscheinen im Anforderungstext gelb markiert.</p>
+<form method="post">{{ csrf() }}
+<p><button>Alle speichern</button> <span class="klein gedimmt">{{ liste|length }} Parameter im Paket, {{ liste|selectattr('id', 'in', werte)|list|length }} festgelegt</span></p>
+<table>
+<tr><th>Anforderung</th><th>Parameter</th><th style="width:40%">Wert</th></tr>
+{% for p in liste %}{% set a = im_paket[p.anforderung_id].anforderung %}
+<tr>
+  <td><a href="{{ url_for('isms.anforderung', vid=v.id, aid=a.id) }}" class="id">{{ a.id }}</a><br><span class="klein">{{ a.titel }}</span></td>
+  <td class="klein">{{ p.bezeichnung }}<br><span class="gedimmt">{{ p.id }}{% if p.vorgabe %} · Vorgabe: {{ p.vorgabe }}{% endif %}</span></td>
+  <td><input type="hidden" name="param_id" value="{{ p.id }}"><input type="text" name="param_{{ p.id }}" value="{{ werte.get(p.id, '') }}" placeholder="{{ p.vorgabe or p.bezeichnung }}"></td>
+</tr>
+{% endfor %}
+</table>
+<p><button>Alle speichern</button></p>
+</form>
+{% endblock %}
